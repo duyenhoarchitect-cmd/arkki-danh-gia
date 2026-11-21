@@ -8,9 +8,10 @@
 :root {
   --paper: #f7f9f2; --surface: #ffffff; --sunk: #eef2e6;
   --ink: #1d2618; --muted: #5d6a55; --line: #d9e0cd;
-  --leaf: #6f9e14; --leaf-ink: #ffffff; --leaf-soft: #e8f2d2;
-  --rose: #c92c72; --rose-soft: #fbe6ef;
-  --warn: #a86400; --warn-soft: #fdf0d9; --bad: #b3261e;
+  /* --leaf stays for bars and borders; --leaf-strong carries text and filled buttons (WCAG AA 4.5:1 checked). */
+  --leaf: #6f9e14; --leaf-strong: #4a7310; --leaf-ink: #ffffff; --leaf-soft: #e8f2d2;
+  --rose: #a3215c; --rose-soft: #fbe6ef;
+  --warn: #8a5300; --warn-soft: #fdf0d9; --bad: #b3261e;
   --base: #3f6fc4;
   --f-display: "Lexend", "Be Vietnam Pro", system-ui, sans-serif;
   --f-body: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
@@ -19,14 +20,14 @@
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --paper: #121611; --surface: #1a2018; --sunk: #232b20;
   --ink: #e6ecdf; --muted: #a0ab96; --line: #2f3a2a;
-  --leaf: #9ccc3c; --leaf-ink: #142008; --leaf-soft: #263317;
+  --leaf: #9ccc3c; --leaf-strong: #9ccc3c; --leaf-ink: #142008; --leaf-soft: #263317;
   --rose: #ef6aa7; --rose-soft: #3a1a29;
   --warn: #f0b35a; --warn-soft: #3a2b12; --bad: #f2867f; --base: #7aa2ec;
   color-scheme: dark; } }
 :root[data-theme="dark"] {
   --paper: #121611; --surface: #1a2018; --sunk: #232b20;
   --ink: #e6ecdf; --muted: #a0ab96; --line: #2f3a2a;
-  --leaf: #9ccc3c; --leaf-ink: #142008; --leaf-soft: #263317;
+  --leaf: #9ccc3c; --leaf-strong: #9ccc3c; --leaf-ink: #142008; --leaf-soft: #263317;
   --rose: #ef6aa7; --rose-soft: #3a1a29;
   --warn: #f0b35a; --warn-soft: #3a2b12; --bad: #f2867f; --base: #7aa2ec;
   color-scheme: dark; }
@@ -43,7 +44,13 @@ button { cursor: pointer; }
 .wrap { max-width: 1240px; margin: 0 auto; }
 
 /* top bar */
-.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); }
+.top { background: var(--surface); }
+/* Only the tab bar (with the save status) sticks, so a long grading page keeps most of the screen. */
+.tabbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); }
+.tabbar .wrap { display: flex; align-items: center; gap: 8px 12px; }
+.tabbar .tabs { flex: 1 1 auto; min-width: 0; }
+.tabbar .save { flex: 0 1 auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; }
+#stDetail { scroll-margin-top: 64px; }
 .top .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding-block: 10px; }
 .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .brand img { height: 30px; width: auto; border-radius: 4px; }
@@ -63,9 +70,11 @@ textarea { resize: vertical; line-height: 1.45; }
 .auth form { display: grid; gap: 10px; }
 .auth .err { color: var(--bad); font-size: 13px; min-height: 1em; }
 body.locked .ctx, body.locked .tabs, body.locked #saveState { display: none; }
-.tabs { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 0; }
+.tabs { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 0; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs.more { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
 .tabs button { border: 0; background: none; padding: 10px 12px 9px; border-bottom: 3px solid transparent; font-weight: 600; color: var(--muted); white-space: nowrap; }
-.tabs button[aria-selected=true] { color: var(--ink); border-color: var(--leaf); }
+.tabs button[aria-selected=true] { color: var(--ink); border-color: var(--leaf-strong); }
 
 main { padding-block: 18px 60px; }
 .view { display: grid; gap: 18px; }
@@ -76,14 +85,14 @@ main { padding-block: 18px 60px; }
 .small { font-size: 12.5px; }
 .btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 7px 12px; font-weight: 600; }
 .btn:hover { border-color: var(--leaf); }
-.btn.pri { background: var(--leaf); color: var(--leaf-ink); border-color: var(--leaf); }
+.btn.pri { background: var(--leaf-strong); color: var(--leaf-ink); border-color: var(--leaf-strong); }
 .btn.rose { background: var(--rose); color: #fff; border-color: var(--rose); }
 .btn.ghost { border-color: transparent; background: none; color: var(--muted); }
 .btn.danger { color: var(--bad); }
 .btn.arm { background: var(--bad); color: #fff; border-color: var(--bad); }
 .btn:disabled { opacity: .5; cursor: default; }
 .pill { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 99px; font-size: 12px; font-weight: 600; background: var(--sunk); color: var(--muted); white-space: nowrap; }
-.pill.ok { background: var(--leaf-soft); color: var(--leaf); }
+.pill.ok { background: var(--leaf-soft); color: var(--leaf-strong); }
 .pill.warn { background: var(--warn-soft); color: var(--warn); }
 .pill.rose { background: var(--rose-soft); color: var(--rose); }
 .empty { padding: 28px 16px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--r); }
@@ -113,13 +122,14 @@ main { padding-block: 18px 60px; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .seg button { border: 0; background: var(--surface); width: 32px; height: 32px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); }
 .seg button + button { border-left: 1px solid var(--line); }
-.seg button[aria-pressed=true] { background: var(--leaf); color: var(--leaf-ink); }
+.seg button[aria-pressed=true] { background: var(--leaf-strong); color: var(--leaf-ink); }
 .seg button:hover:not([aria-pressed=true]) { background: var(--leaf-soft); }
 .scores { display: flex; gap: 8px 12px; flex-wrap: wrap; }
 .scores .sc { display: flex; flex-direction: column; gap: 3px; }
 .scores .sc span { font-size: 11px; color: var(--muted); }
 td.note { width: 38%; }
 td.note textarea { min-height: 56px; min-width: 220px; }
+.sheet tr[data-name] td.name > div:empty { display: none; }
 .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
 .sugg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .sugg button { border: 1px dashed var(--line); background: var(--sunk); border-radius: 8px; padding: 4px 8px; font-size: 12px; text-align: left; }
@@ -171,7 +181,7 @@ details summary { cursor: pointer; font-weight: 600; }
 .att { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin: 6px 0 4px; }
 .att button { border: 0; background: var(--surface); padding: 3px 8px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .att button + button { border-left: 1px solid var(--line); }
-.att button[aria-pressed=true][data-v=present] { background: var(--leaf); color: var(--leaf-ink); }
+.att button[aria-pressed=true][data-v=present] { background: var(--leaf-strong); color: var(--leaf-ink); }
 .att button[aria-pressed=true][data-v=absent] { background: var(--bad); color: #fff; }
 .att button[aria-pressed=true][data-v=unknown] { background: var(--ink); color: var(--paper); }
 .att button:disabled, .seg button:disabled { cursor: default; }
@@ -229,6 +239,36 @@ textarea[readonly] { background: var(--sunk); color: var(--muted); }
   td.note { width: auto; }
   td.note textarea { min-width: 0; }
 }
+/* phones and touch screens: bigger targets (about 44px), compact header */
+@media (max-width: 640px), (pointer: coarse) {
+  .seg button { width: 44px; height: 40px; font-size: 15px; }
+  .att button { min-height: 40px; padding: 6px 12px; font-size: 13px; }
+  .btn { min-height: 40px; }
+  .chk { min-height: 36px; }
+  .chk input, .radio input { width: 18px; height: 18px; }
+  .tabs button { padding: 12px 12px 10px; }
+  .chips button { min-height: 34px; padding: 4px 12px; }
+  .lesson { min-height: 48px; }
+}
+@media (max-width: 640px) {
+  /* grading card: code beside the name, tighter criteria grid, one-line note that grows while typing */
+  .sheet td.name small { display: inline; margin-left: 8px; }
+  .att { margin: 6px 0 2px; }
+  .scores { gap: 4px 10px; }
+  .scores .sc { gap: 1px; }
+  td.note textarea { min-height: 42px; }
+  .tabs button { padding: 12px 8px 10px; }
+  .top .wrap { padding-block: 8px; gap: 6px 10px; }
+  .brand img { height: 26px; }
+  .ctx { flex-basis: 100%; gap: 6px; flex-wrap: nowrap; }
+  .ctx label { flex: 1 1 0; font-size: 10px; }
+  .ctx select { padding: 6px 4px; font-size: 13px; text-overflow: ellipsis; }
+  .who { font-size: 12px; white-space: normal; }
+  .tabbar .save { font-size: 0; max-width: 30%; }
+  .tabbar .save::after { content: attr(data-short); font-size: 11px; }
+  .tabbar .save.err::after { content: none; }
+  .tabbar .save.err { display: block; font-size: 12px; position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 9; background: var(--surface); border: 1px solid var(--bad); border-radius: 8px; padding: 8px 10px; white-space: normal; max-width: none; }
+}
 </style>
 
 <header class="top">
@@ -239,20 +279,22 @@ textarea[readonly] { background: var(--sunk); color: var(--muted); }
       <label>Trường<select id="selSchool"></select></label>
       <label>Lớp<select id="selClass"></select></label>
     </div>
-    <span class="save" id="saveState" aria-live="polite"></span>
     <span class="who" id="who" hidden></span>
   </div>
+</header>
+<div class="tabbar">
   <div class="wrap gut">
-    <nav class="tabs" role="tablist" id="tabs">
+    <nav class="tabs" role="tablist" id="tabs" aria-label="Các mục của app">
       <button role="tab" data-tab="cham">Chấm điểm</button>
-      <button role="tab" data-tab="tonghop">Tổng hợp &amp; nhận xét cuối kỳ</button>
+      <button role="tab" data-tab="tonghop" title="Tổng hợp và nhận xét cuối kỳ">Tổng hợp</button>
       <button role="tab" data-tab="duyet">Duyệt report</button>
       <button role="tab" data-tab="thongbao">Thông báo</button>
       <button role="tab" data-tab="danhmuc">Danh mục</button>
-      <button role="tab" data-tab="caidat">Cài đặt mẫu in</button>
+      <button role="tab" data-tab="caidat" title="Cài đặt mẫu in, sao lưu và khôi phục">Mẫu in</button>
     </nav>
+    <span class="save" id="saveState" aria-live="polite"></span>
   </div>
-</header>
+</div>
 <main class="gut"><div class="wrap view" id="view"></div></main>
 
 <!--LIBS-->
@@ -536,10 +578,12 @@ function setSave(kind, msg) {
   const el = $('#saveState');
   el.classList.toggle('err', kind === 'err');
   el.textContent = msg || '';
+  // Phones show a short form beside the tabs; errors always show in full.
+  el.dataset.short = !msg ? '' : kind === 'err' ? msg : /^Đang/.test(msg) ? 'Đang lưu…' : msg.length <= 14 ? msg : '✓ Đã lưu';
 }
 async function write(fn) {
   S.pending++; setSave('', 'Đang lưu…');
-  try { await fn(); S.pending--; if (!S.pending) setSave('', Store.mode === 'local' ? 'Đã lưu trên máy này' : 'Đã lưu'); }
+  try { await fn(); S.pending--; if (!S.pending) setSave('', Store.mode === 'local' ? 'Đã lưu (trên máy này)' : 'Đã lưu'); }
   catch (e) {
     S.pending--;
     const code = e?.code;
@@ -797,11 +841,16 @@ function renderCtx() {
     b.setAttribute('aria-selected', String(b.dataset.tab === S.sel.tab)); b.hidden = !isStaff() && !TEACHER_TABS.includes(b.dataset.tab);
     if (b.dataset.tab === 'thongbao') b.textContent = 'Thông báo' + (unread ? ' (' + unread + ' mới)' : '');
   });
+  // On narrow screens keep the current tab in view and hint that more tabs scroll in.
+  const tabs = $('#tabs'), cur = tabs.querySelector('[aria-selected=true]');
+  tabs.classList.toggle('more', tabs.scrollWidth > tabs.clientWidth + 2 && tabs.scrollLeft + tabs.clientWidth < tabs.scrollWidth - 2);
+  if (cur && tabs.scrollWidth > tabs.clientWidth) cur.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 ['selSem', 'selSchool', 'selClass'].forEach((id, i) => $('#' + id).addEventListener('change', e => {
   S.sel[['sem', 'school', 'cls'][i]] = e.target.value; S.sel.lesson = ''; S.sel.student = ''; fixSel();
 }));
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (!b) return; S.sel.tab = b.dataset.tab; saveSel(); renderCtx(); render(true); });
+$('#tabs').addEventListener('scroll', e => { const t = e.currentTarget; t.classList.toggle('more', t.scrollLeft + t.clientWidth < t.scrollWidth - 2); }, { passive: true });
 
 // ---------- render scheduling: never clobber a field being typed in ----------
 let renderPending = false;
@@ -818,11 +867,27 @@ function render(force) {
 $('#view').addEventListener('focusout', () => setTimeout(() => { if (renderPending) render(); }, 0));
 function afterRender() {
   document.querySelectorAll('textarea[data-auto]').forEach(autosize);
+  autoLabel();
   if (S.sel.tab === 'tonghop') drawRadar();
   if (S.sel.tab === 'cham') applyChamFilter();
   if (S.ui.ask) $('#askReason')?.focus();
 }
 
+// Give every unlabeled field an accessible name: its placeholder, or the table column (plus the row's first text, e.g. the student).
+function autoLabel() {
+  document.querySelectorAll('#view input:not([type=hidden]):not([type=checkbox]):not([type=radio]), #view select, #view textarea').forEach(el => {
+    if (el.getAttribute('aria-label') || el.labels?.length || el.closest('label')) return;
+    let name = el.getAttribute('placeholder') || '';
+    const td = el.closest('td'), table = el.closest('table');
+    if (td && table) {
+      const th = table.querySelectorAll('thead th')[td.cellIndex]?.textContent.trim();
+      const row = td.parentElement, first = [...row.cells].map(c => c.querySelector('input[type=text]')?.value || c.querySelector('b')?.textContent || '').find(Boolean);
+      name = [th || name, first && first !== el.value ? first : ''].filter(Boolean).join(' · ');
+    }
+    if (el.dataset.act === 'note') name = 'Nhận xét hằng ngày · ' + (el.closest('tr')?.querySelector('.name')?.firstChild?.textContent || '');
+    if (name) el.setAttribute('aria-label', name);
+  });
+}
 // A reason box shown above the view for actions that must record why (cancel a lesson, unlock the baseline, return a report).
 function askBox() {
   const a = S.ui.ask; if (!a) return '';
@@ -885,14 +950,15 @@ function viewCham() {
       Array.from({ length: max }, (_, k) => k + 1).map(v => '<button data-act="score" data-st="' + st.id + '" data-c="' + c.code + '" data-v="' + v + '" aria-pressed="' + (e[c.code] === v) + '" title="' + esc(lv[v]?.name || '') + ': ' + esc(rubricText(sc, c.code, v)) + '"' + dis + '>' + v + '</button>').join('') +
       '</div></div>').join('');
     const attBtns = '<div class="att" role="group" aria-label="Điểm danh">' + [['present', 'Có mặt'], ['absent', 'Vắng'], ['unknown', 'Chưa rõ']].map(([v, t]) =>
-      '<button data-act="att" data-st="' + st.id + '" data-v="' + v + '" aria-pressed="' + (a === v) + '"' + dis + '>' + t + '</button>').join('') + '</div>';
+      // "Chưa rõ" is the resting state: shown pressed only when a teacher chose it, so an untouched class is not a wall of dark buttons.
+      '<button data-act="att" data-st="' + st.id + '" data-v="' + v + '" aria-pressed="' + (v === 'unknown' ? e.att === 'unknown' : a === v) + '"' + dis + '>' + t + '</button>').join('') + '</div>';
     const open = S.ui.pick === st.id;
-    const pill ={ full: '<span class="pill ok">Đủ điểm</span>', partial: '<span class="pill warn">Chưa đủ điểm</span>', absent: '<span class="pill">Vắng: không tính điểm</span>', unknown: '<span class="pill warn">Chưa điểm danh</span>' }[state];
+    const pill ={ full: '<span class="pill ok">Đủ điểm</span>', partial: '<span class="pill warn">Chưa đủ điểm</span>', absent: '<span class="pill">Vắng: không tính điểm</span>', unknown: '' }[state];
     return '<tr class="' + (a === 'absent' ? 'absent' : e.att === 'unknown' ? 'unk' : '') + '" data-name="' + esc(fold(st.name + ' ' + (st.code || ''))) + '" data-todo="' + (state === 'partial' || state === 'unknown' ? 1 : 0) + '"><td class="n">' + (i + 1) + '</td>' +
-      '<td class="name">' + esc(st.name) + '<small>' + esc(st.code || '') + '</small>' + attBtns + '<div>' + pill + '</div>' +
+      '<td class="name">' + esc(st.name) + '<small>' + esc(st.code || '') + '</small>' + attBtns + (pill ? '<div>' + pill + '</div>' : '') +
       (e.by ? '<small class="by">Sửa gần nhất: ' + esc(e.by) + ' · ' + esc(fmtWhen(e.at)) + '</small>' : '') + '</td>' +
       '<td><div class="scores">' + scores + '</div></td>' +
-      '<td class="note"><textarea data-auto data-act="note" data-st="' + st.id + '" id="note-' + st.id + '-' + L.id + '" rows="2" placeholder="Nhận xét hằng ngày…">' + esc(e.note || '') + '</textarea>' +
+      '<td class="note"><textarea data-auto data-act="note" data-st="' + st.id + '" id="note-' + st.id + '-' + L.id + '" rows="1" placeholder="Nhận xét hằng ngày…">' + esc(e.note || '') + '</textarea>' +
       '<div class="row" style="margin-top:4px"><button class="btn ghost small" data-act="pickOpen" data-st="' + st.id + '" aria-expanded="' + open + '">' + (open ? 'Đóng thư viện câu' : 'Câu từ thư viện' + (LL ? ' · ' + libComments('daily', LL.id).length : '')) + '</button></div>' +
       (open ? pickerHtml(st, e, comps, L, LL) : '') +
       '</td></tr>';
@@ -1072,7 +1138,7 @@ function viewTongHop() {
     (gone ? '<div class="muted small">' + gone + ' học sinh đã chuyển lớp hoặc thôi học không có trong tổng hợp và báo cáo của lớp này.</div>' : '') + '</div></div>' +
     expPanel + '</section>' +
     '<div class="sheet sum"><table><thead><tr><th>#</th><th>Học sinh</th>' + comps.map(c => '<th>' + esc(c.name) + '</th>').join('') + '<th>Buổi đủ điểm</th><th>Tình trạng</th><th>Report</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
-    '<section class="panel"><div class="row"><div class="grow"><h2>' + esc(st.name) + '</h2><div class="muted small">' + esc(st.code || '') + ' · ' + esc(klass()?.name) + ' · ' + esc(school()?.name) +
+    '<section class="panel" id="stDetail" tabindex="-1" aria-label="Nhận xét cuối kỳ của ' + esc(st.name) + '"><div class="row"><div class="grow"><h2>' + esc(st.name) + '</h2><div class="muted small">' + esc(st.code || '') + ' · ' + esc(klass()?.name) + ' · ' + esc(school()?.name) +
     (st.enrolledAt ? ' · Nhập học ' + esc(fmtDate(st.enrolledAt)) : '') +
     (st.movedFrom ? ' · Chuyển từ lớp ' + esc(S.classes.find(c => c.id === st.movedFrom.classId)?.name || 'khác') + ' ngày ' + esc(fmtDate(st.joinedAt)) + ' (báo cáo gộp cả các buổi ở lớp cũ)' : '') + '</div></div>' +
     '<button class="btn" data-act="prevStudent"' + (idx === 0 ? ' disabled' : '') + '>← Học sinh trước</button><button class="btn" data-act="nextStudent"' + (idx === SS.length - 1 ? ' disabled' : '') + '>Học sinh sau →</button>' +
@@ -2182,7 +2248,11 @@ $('#view').addEventListener('click', async e => {
     const cur = S.records[st]?.s?.[S.sel.lesson]?.note || '';
     queueNote(st, { s: { [S.sel.lesson]: { note: (cur ? cur.trim() + ' ' : '') + t } } }); flushNote(st); render(true);
   }
-  else if (act === 'pickStudent') { S.sel.student = b.dataset.id; saveSel(); render(true); }
+  else if (act === 'pickStudent') {
+    // The comment panel sits below the class table: bring it into view so the tap visibly does something.
+    S.sel.student = b.dataset.id; saveSel(); render(true);
+    const d = $('#stDetail'); if (d) { const far = Math.abs(d.getBoundingClientRect().top) > innerHeight * 1.5; d.scrollIntoView({ behavior: far || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); d.focus({ preventScroll: true }); }
+  }
   else if (act === 'prevStudent' || act === 'nextStudent') { const SS = S.students.filter(reportable), i = SS.findIndex(s => s.id === S.sel.student) + (act === 'nextStudent' ? 1 : -1); if (SS[i]) { S.sel.student = SS[i].id; saveSel(); render(true); } }
   else if (act === 'resetText') { patchRecord(S.sel.student, { fin: { textEdited: false, text: '' } }).catch(() => {}); render(true); }
   else if (act === 'reloadStaff') { Staff.loaded = false; render(true); }
@@ -2697,7 +2767,7 @@ document.addEventListener('change', e => {
   renderCtx(); render(true);
   if (Store.mode === 'db') {
     try { const u = await window.claude.use('user'); const can = u?.can ? await u.can('data.write') : null; if (can === false) { S.canWrite = false; setSave('err', 'Bạn chỉ có quyền xem.'); } } catch {}
-  } else setSave('', 'Chế độ thử: lưu trên máy này');
+  } else setSave('', 'Dùng thử · lưu trên máy');
   appStarted = true;
   subscribeGlobal();
 })();
