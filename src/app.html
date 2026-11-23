@@ -222,6 +222,28 @@ textarea[readonly] { background: var(--sunk); color: var(--muted); }
 .cm td select { width: auto; }
 .goal { white-space: pre-line; }
 
+/* first-run checklist */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.steps li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.steps li.cur { border-color: var(--leaf-strong); background: var(--leaf-soft); }
+.steps .btn { white-space: nowrap; flex: none; }
+.steps li .grow { flex: 1 1 auto; min-width: 0; }
+.steps .tick { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-weight: 700; color: var(--leaf-ink); flex: none; }
+.steps li.ok .tick { background: var(--leaf-strong); border-color: var(--leaf-strong); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* criterion grading list */
+.critlist { display: grid; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.crow { display: flex; align-items: center; gap: 6px 12px; padding: 8px 12px; border-bottom: 1px solid var(--line); scroll-margin-top: 60px; }
+.crow:last-child { border-bottom: 0; }
+.crow .cname { flex: 1 1 120px; min-width: 0; font-weight: 600; }
+.crow .cname small { display: block; font-weight: 400; color: var(--muted); font-size: 11.5px; }
+.crow.absent { background: var(--sunk); }
+.crow.absent .cname { color: var(--muted); }
+.chips button small { font-weight: 500; opacity: .8; }
+.crow .seg { flex: none; }
+.linkbtn { border: 0; background: none; padding: 4px 2px; margin-left: 4px; color: var(--base); font-size: 12px; text-decoration: underline; min-height: 28px; }
+
 /* notices wall */
 .notice { display: grid; gap: 8px; }
 .notice.pinned { border-left: 4px solid var(--leaf); }
@@ -251,6 +273,12 @@ textarea[readonly] { background: var(--sunk); color: var(--muted); }
   .lesson { min-height: 48px; }
 }
 @media (max-width: 640px) {
+  /* class summary: one line per student (name, status, report); scores are in the detail panel below */
+  .sheet.sum tr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 10px; }
+  .sheet.sum td { padding: 0; }
+  .sheet.sum td:first-child, .sheet.sum td.v { display: none; }
+  .sheet.sum td:nth-child(2) { flex: 1 1 100%; }
+  .sheet.sum tr.on { box-shadow: inset 4px 0 0 var(--leaf-strong); }
   /* grading card: code beside the name, tighter criteria grid, one-line note that grows while typing */
   .sheet td.name small { display: inline; margin-left: 8px; }
   .att { margin: 6px 0 2px; }
@@ -579,7 +607,7 @@ function setSave(kind, msg) {
   el.classList.toggle('err', kind === 'err');
   el.textContent = msg || '';
   // Phones show a short form beside the tabs; errors always show in full.
-  el.dataset.short = !msg ? '' : kind === 'err' ? msg : /^Đang/.test(msg) ? 'Đang lưu…' : msg.length <= 14 ? msg : '✓ Đã lưu';
+  el.dataset.short = !msg ? '' : kind === 'err' ? msg : /^Đang/.test(msg) ? 'Đang lưu…' : /^Dùng thử/.test(msg) ? 'Dùng thử' : msg.length <= 14 ? msg : '✓ Đã lưu';
 }
 async function write(fn) {
   S.pending++; setSave('', 'Đang lưu…');
@@ -903,7 +931,7 @@ function askBox() {
 function applyChamFilter() {
   const q = fold(S.ui.q), todo = S.ui.onlyTodo;
   let shown = 0;
-  document.querySelectorAll('#chamRows tr[data-name]').forEach(tr => {
+  document.querySelectorAll('#chamRows [data-name]').forEach(tr => {
     const ok = (!q || tr.dataset.name.includes(q)) && (!todo || tr.dataset.todo === '1');
     tr.hidden = !ok; if (ok) shown++;
   });
@@ -911,11 +939,65 @@ function applyChamFilter() {
 }
 function autosize(t) { t.style.height = 'auto'; t.style.height = Math.min(600, t.scrollHeight + 2) + 'px'; }
 
+// ---------- first run: a checklist of the setup steps, and a sample class with made-up names ----------
+function startPanel() {
+  const steps = [
+    ['Năm học và học kỳ', S.semesters.length > 0, 'hocky'],
+    ['Trường và tiêu chí đánh giá', S.schools.length > 0, 'truong'],
+    ['Lớp trong học kỳ', S.classes.some(c => c.semesterId === S.sel.sem && c.schoolId === S.sel.school), 'lop'],
+    ['Danh sách học sinh của lớp', !!S.sel.cls && S.students.length > 0, 'hocsinh'],
+    ['Lịch buổi học của lớp', !!S.sel.cls && S.lessons.length > 0, 'baihoc'],
+    ['Tài khoản giáo viên và phân công (tuỳ chọn)', staff().length > 0, 'giaovien'],
+  ];
+  const next = steps.find(x => !x[1]);
+  return '<section class="panel" style="display:grid;gap:12px"><h2>Bắt đầu dùng app</h2>' +
+    '<p class="muted" style="margin:0">Làm lần lượt các bước dưới đây; bước nào xong sẽ có dấu ✓. Danh sách học sinh và lịch buổi học dán được thẳng từ Excel.</p>' +
+    (!S.semesters.length ? '<div class="note-box row" style="margin:0"><span class="grow"><b>Muốn xem app chạy thế nào trước?</b> Tạo một lớp mẫu 12 học sinh tên giả, 8 buổi học, đã chấm sẵn 5 buổi. Xoá được bất cứ lúc nào.</span><button class="btn pri" data-act="loadDemo">Xem thử với dữ liệu mẫu</button></div>' : '') +
+    '<ol class="steps">' + steps.map(([t, ok, k]) => '<li class="' + (ok ? 'ok' : next && next[2] === k ? 'cur' : '') + '"><span class="tick" aria-hidden="true">' + (ok ? '✓' : '') + '</span><span class="grow">' + t + (ok ? ' <span class="sr">(đã xong)</span>' : '') + '</span>' +
+      '<button class="btn' + (next && next[2] === k ? ' pri' : '') + '" data-act="goCat" data-k="' + k + '" aria-label="' + esc(t) + '">' + (ok ? 'Xem' : next && next[2] === k ? 'Làm ngay' : 'Mở') + '</button></li>').join('') + '</ol>' +
+    '</section>';
+}
+const DEMO_NAMES = ['Nguyễn An Nhiên', 'Trần Minh Khang', 'Lê Bảo Ngọc', 'Phạm Gia Huy', 'Hoàng Khánh Linh', 'Võ Đức Minh', 'Đặng Thảo Vy', 'Bùi Quốc Bảo', 'Đỗ Hà My', 'Ngô Tuấn Kiệt', 'Dương Mai Anh', 'Lý Hoàng Nam'];
+const DEMO_PROJECTS = ['Ngôi nhà mơ ước', 'Ngôi nhà mơ ước', 'Cây cầu giấy', 'Cây cầu giấy', 'Thành phố màu sắc', 'Lồng đèn trung thu', 'Mô hình khối', 'Triển lãm cuối kỳ'];
+async function loadDemo() {
+  const sem = 'demo-sem', sch = 'demo-sch', cls = 'demo-cls';
+  const day0 = new Date(); day0.setDate(day0.getDate() - 35);
+  const date = i => { const d = new Date(day0); d.setDate(d.getDate() + 7 * i); return d.toISOString().slice(0, 10); };
+  await write(async () => {
+    await Store.set('semesters', sem, { year: '2026-2027', name: 'Học kỳ mẫu' });
+    await Store.set('schools', sch, { name: 'Trường mẫu (dữ liệu thử)', maxLevel: 3, comps: COMPS.map(c => c.code), rubric: JSON.parse(JSON.stringify(DEFAULT_RUBRIC)), library: [] });
+    await Store.set('classes', cls, { name: 'Lớp mẫu', schoolId: sch, semesterId: sem });
+    for (const [i, p] of DEMO_PROJECTS.entries()) await Store.set('lessons', 'demo-ls-' + (i + 1), { classId: cls, order: i + 1, date: date(i), project: p, content: '' });
+    for (const [i, name] of DEMO_NAMES.entries()) {
+      const id = 'demo-st-' + String(i + 1).padStart(2, '0'), s = {};
+      // Five lessons graded with a fixed pattern (same sample every time): three students miss one lesson each,
+      // scores climb a little across the term and differ by student and criterion, so reports show progress.
+      for (let k = 1; k <= 5; k++) {
+        if (i % 4 === 1 && k === 2 + (i % 3)) { s['demo-ls-' + k] = { absent: true, att: 'absent' }; continue; }
+        const e = { att: 'present' };
+        COMPS.forEach((c, j) => { e[c.code] = Math.min(3, Math.max(1, Math.round(1 + (k - 1) * 0.35 + ((i * 7 + j * 5 + k * 3) % 10) / 10 - 0.3))); });
+        s['demo-ls-' + k] = e;
+      }
+      await Store.set('students', id, { classId: cls, name, code: 'DEMO' + String(i + 1).padStart(2, '0'), dob: '', order: i + 1 });
+      await Store.set('records', recId(cls, id), { classId: cls, studentId: id, s, fin: {} });
+    }
+  });
+  Object.assign(S.sel, { sem, school: sch, cls, tab: 'cham', lesson: 'demo-ls-6' }); saveSel(); fixSel(); renderCtx(); render(true);
+  setSave('', 'Đã tạo lớp mẫu');
+}
+async function removeDemo() {
+  await write(async () => {
+    await delWhere('records', 'classId', 'demo-cls'); await delWhere('students', 'classId', 'demo-cls'); await delWhere('lessons', 'classId', 'demo-cls');
+    for (const [c, id] of [['classes', 'demo-cls'], ['schools', 'demo-sch'], ['semesters', 'demo-sem']]) await Store.del(c, id);
+  });
+  setSave('', 'Đã xoá dữ liệu mẫu'); fixSel(); render(true);
+}
+
 function needClass() {
   if (meLocked()) return '<div class="empty"><b>Tài khoản của bạn đang bị khóa</b>Bạn không vào được lớp nào. Điểm và nhận xét bạn đã nhập vẫn được giữ. Liên hệ quản lý chuyên môn nếu cần mở lại.</div>';
   if (!isStaff() && !visClasses().length) return '<div class="empty"><b>Bạn chưa được phân công lớp nào</b>Nhờ quản lý chuyên môn vào Danh mục → Giáo viên &amp; phân công để chỉ định lớp cho bạn.</div>';
-  if (!S.semesters.length || !S.schools.length) return '<div class="empty"><b>Bắt đầu bằng việc tạo học kỳ và trường</b>Vào tab <b style="display:inline">Danh mục</b> để thêm năm học, học kỳ, trường và lớp.</div>';
-  if (!S.sel.cls) return '<div class="empty"><b>Trường này chưa có lớp trong học kỳ đã chọn</b>Vào tab Danh mục → Lớp để thêm lớp, hoặc chọn học kỳ khác ở trên.</div>';
+  if (!S.semesters.length || !S.schools.length) return isStaff() ? startPanel() : '<div class="empty"><b>Chưa có học kỳ và trường</b>Nhờ quản lý chuyên môn tạo học kỳ, trường và lớp.</div>';
+  if (!S.sel.cls) return isStaff() ? startPanel() : '<div class="empty"><b>Trường này chưa có lớp trong học kỳ đã chọn</b>Chọn học kỳ khác ở trên.</div>';
   return '';
 }
 
@@ -926,6 +1008,7 @@ function mergeLocal(rec, patch) { for (const [k, v] of Object.entries(patch)) { 
 function viewCham() {
   const nc = needClass(); if (nc) return nc;
   const sc = school(), comps = activeComps(sc), max = maxLevel(sc), lv = settings().levels;
+  if ((!S.lessons.length || !S.students.length) && isStaff()) return startPanel();
   if (!S.lessons.length || !S.students.length) return '<div class="empty"><b>Lớp chưa có ' + (!S.students.length ? 'học sinh' : 'danh sách bài học') + '</b>Vào Danh mục → ' + (!S.students.length ? 'Học sinh' : 'Bài học') + ' để nhập (dán từ Excel được).</div>';
   const prog = l => lessonProgress(l, S.students, S.records, comps);
   const act = activeLessons(S.lessons), baseId = act[0]?.id;
@@ -992,15 +1075,42 @@ function viewCham() {
     '<button class="btn" data-act="prevLesson"' + (li === 0 ? ' disabled' : '') + '>← Buổi trước</button><button class="btn" data-act="nextLesson"' + (li === S.lessons.length - 1 ? ' disabled' : '') + '>Buổi sau →</button>' +
     (nextTodo && nextTodo.id !== L.id ? '<button class="btn" data-act="lesson" data-id="' + nextTodo.id + '">Tới buổi chưa xong (B' + String(S.lessons.indexOf(nextTodo) + 1).padStart(2, '0') + ')</button>' : '') + '</div>' +
     '<div class="lessons" style="margin-top:12px">' + strip + '</div>' +
-    '<div class="tools"><input type="search" id="stSearch" data-act="stSearch" placeholder="Tìm học sinh…" value="' + esc(S.ui.q) + '">' +
+    '<div class="tools"><div class="chips" role="group" aria-label="Cách chấm">' + [['student', 'Theo học sinh'], ['crit', 'Theo tiêu chí']].map(([k, t]) => '<button data-act="chamMode" data-v="' + k + '" aria-pressed="' + ((S.sel.chamMode || 'student') === k) + '">' + t + '</button>').join('') + '</div>' +
+    '<input type="search" id="stSearch" data-act="stSearch" placeholder="Tìm học sinh…" value="' + esc(S.ui.q) + '">' +
     '<label class="chk" style="color:var(--ink)"><input type="checkbox" data-act="onlyTodo"' + (S.ui.onlyTodo ? ' checked' : '') + '> Chỉ hiện học sinh chưa xong</label>' +
     '<div class="progress" title="' + P.done + '/' + P.total + '"><i style="width:' + Math.round(100 * P.done / Math.max(1, P.total)) + '%"></i></div><span class="small muted">' + P.done + '/' + P.total + '</span>' +
     '<span class="small muted" id="filterMsg"></span><span class="grow"></span>' + doneBtn + staffBtns + '</div></section>' +
     banner +
-    (Store.mode === 'local' ? '<div class="note-box">Đang lưu dữ liệu trên trình duyệt này (chế độ thử, chưa kết nối cơ sở dữ liệu).</div>' : '') +
+    (S.sel.cls === 'demo-cls' ? '<div class="note-box row" style="margin:0"><span class="grow">Đây là <b>lớp mẫu</b> với tên giả để xem thử. Cứ chấm, nhận xét, xuất Excel thoải mái.</span>' + (isStaff() ? '<button class="btn small" data-act="removeDemo">Xoá dữ liệu mẫu</button>' : '') + '</div>' : '') +
+    (Store.mode === 'local' ? '<p class="muted small" style="margin:0">Chế độ dùng thử: dữ liệu chỉ lưu trên trình duyệt này. Nhớ tải file sao lưu ở mục Mẫu in.</p>' : '') +
     (notIn ? '<p class="muted small" style="margin:0">' + notIn + ' học sinh không có tên ở buổi này vì chưa vào lớp, đã chuyển lớp hoặc đã thôi học (xem Danh mục → Học sinh).</p>' : '') +
-    '<div class="sheet"><table><thead><tr><th>#</th><th>Học sinh</th><th>Điểm (1–' + max + ')</th><th>Nhận xét hằng ngày</th></tr></thead><tbody id="chamRows">' + rowsHtml + '</tbody></table></div>' +
+    (S.sel.chamMode === 'crit' ? critPanel(L, inLesson, comps, max, lv, sc, dis)
+      : '<div class="sheet"><table><thead><tr><th>#</th><th>Học sinh</th><th>Điểm (1–' + max + ')</th><th>Nhận xét hằng ngày</th></tr></thead><tbody id="chamRows">' + rowsHtml + '</tbody></table></div>') +
     '<p class="muted small">Bấm lại vào điểm đang chọn để xóa. Ô trống không bị tính là 0. Chấm điểm tự đánh dấu Có mặt; học sinh Vắng hoặc Chưa rõ không được tính điểm buổi đó. Buổi không hủy đầu tiên là mốc đầu kỳ; điểm cuối kỳ là trung bình các buổi sau đó.</p>';
+}
+
+// ---------- grading one criterion for the whole class: one compact line per student ----------
+function critPanel(L, students, comps, max, lv, sc, dis) {
+  const cc = comps.find(c => c.code === S.sel.crit) || comps[0];
+  const e = st => S.records[st.id]?.s?.[L.id] || {};
+  const doneFor = c => students.filter(st => attOf(e(st)) === 'absent' || typeof e(st)[c.code] === 'number').length;
+  const chips = '<div class="chips" role="group" aria-label="Tiêu chí">' + comps.map(c => { const n = doneFor(c);
+    return '<button data-act="critPick" data-c="' + c.code + '" aria-pressed="' + (c.code === cc.code) + '">' + esc(c.name) + ' <small>' + n + '/' + students.length + '</small></button>'; }).join('') + '</div>';
+  const rows = students.map(st => {
+    const x = e(st), absent = attOf(x) === 'absent', v = x[cc.code];
+    const todo = !absent && typeof v !== 'number';
+    return '<div class="crow' + (absent ? ' absent' : '') + '" data-name="' + esc(fold(st.name + ' ' + (st.code || ''))) + '" data-todo="' + (todo ? 1 : 0) + '">' +
+      '<div class="cname" title="' + esc(st.code || '') + '">' + esc(st.name) + '<small>' + (absent ? 'Vắng buổi này ·' : '') +
+        ' <button class="linkbtn" data-act="att" data-st="' + st.id + '" data-v="' + (absent ? 'present' : 'absent') + '"' + dis + '>' + (absent ? 'có mặt lại' : 'vắng?') + '</button></small></div>' +
+      (absent ? '' : '<div class="seg" role="group" aria-label="' + esc(cc.name + ' · ' + st.name) + '">' + Array.from({ length: max }, (_, k) => k + 1).map(n =>
+        '<button data-act="score" data-st="' + st.id + '" data-c="' + cc.code + '" data-v="' + n + '" aria-pressed="' + (v === n) + '" title="' + esc(lv[n]?.name || '') + ': ' + esc(rubricText(sc, cc.code, n)) + '"' + dis + '>' + n + '</button>').join('') + '</div>') +
+      '</div>';
+  }).join('');
+  const i = comps.indexOf(cc), next = comps[i + 1], allDone = doneFor(cc) === students.length;
+  const legend = '<details class="small"><summary>Mô tả các mức của "' + esc(cc.name) + '"</summary><ul class="hist">' + Array.from({ length: max }, (_, k) => k + 1).map(n => '<li><b>' + n + ' · ' + esc(lv[n]?.name || '') + ':</b> ' + esc(rubricText(sc, cc.code, n) || 'chưa có mô tả') + '</li>').join('') + '</ul></details>';
+  return '<section class="panel" style="display:grid;gap:10px">' + chips + legend + '<div class="critlist" id="chamRows">' + rows + '</div>' +
+    '<div class="row"><span class="small muted grow">' + (allDone ? 'Đã chấm xong "' + esc(cc.name) + '" cho cả lớp.' : 'Còn ' + (students.length - doneFor(cc)) + ' học sinh chưa chấm "' + esc(cc.name) + '".') + ' Ghi nhận xét ở chế độ Theo học sinh.</span>' +
+    (next ? '<button class="btn' + (allDone ? ' pri' : '') + '" data-act="critPick" data-c="' + next.code + '">Tiêu chí tiếp: ' + esc(next.name) + ' →</button>' : '') + '</div></section>';
 }
 
 // ---------- comment picker while grading ----------
@@ -2145,6 +2255,11 @@ $('#view').addEventListener('click', async e => {
     await write(() => Store.update('classes', cls.id, { temps })); render(true);
   }
   // comment picker while grading
+  else if (act === 'goCat') { S.sel.tab = 'danhmuc'; S.sel.catTab = b.dataset.k; saveSel(); renderCtx(); render(true); window.scrollTo(0, 0); }
+  else if (act === 'loadDemo') { b.disabled = true; b.textContent = 'Đang tạo lớp mẫu…'; await loadDemo(); }
+  else if (act === 'removeDemo') { if (!confirmTwice(b, 'demo')) return; await removeDemo(); }
+  else if (act === 'chamMode') { S.sel.chamMode = b.dataset.v; saveSel(); render(true); }
+  else if (act === 'critPick') { S.sel.crit = b.dataset.c; saveSel(); render(true); $('.critlist')?.closest('section')?.scrollIntoView({ block: 'start' }); }
   else if (act === 'pickOpen') { S.ui.pick = S.ui.pick === b.dataset.st ? '' : b.dataset.st; S.ui.pickComp = ''; render(true); }
   else if (act === 'pickComp') { S.ui.pickComp = b.dataset.v; render(true); }
   else if (act === 'pickText') {
